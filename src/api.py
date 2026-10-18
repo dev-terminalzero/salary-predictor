@@ -1,4 +1,5 @@
 """FastAPI application for salary prediction."""
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -7,6 +8,7 @@ from pydantic import BaseModel, Field
 from src.inference import SalaryPredictor
 
 predictor: SalaryPredictor | None = None
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -49,4 +51,5 @@ def predict(input: SalaryInput):
         }
         return predictor.predict(features)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Prediction failed")
+        raise HTTPException(status_code=500, detail="Internal prediction error")

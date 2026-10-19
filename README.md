@@ -35,7 +35,6 @@ This project delivers an end-to-end Machine Learning and API pipeline:
 4. **Model Comparison:** Trains an OLS Linear Regression baseline alongside a tuned XGBoost Regressor.
 5. **Serialization:** Exports the trained XGBoost model in native `.ubj` format and the fitted `ColumnTransformer` via `joblib`.
 6. **Interpretability Generation:** Computes SHAP summary, dependence, and waterfall attribution plots.
-
 ### Serving Layer (`src/api.py` + `src/inference.py`)
 - **Lifespan Initialization:** Preprocessor and XGBoost model assets load once into memory during FastAPI startup, eliminating per-request deserialization overhead.
 - **Decoupled Architecture:** Route handlers remain thin (`< 15 lines`); encoding, matrix transformation, and SHAP calculations are isolated inside `inference.py`.
@@ -75,27 +74,23 @@ cd salary-predictor
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-```
 
 ### 2. Train Pipeline & Start Server
 
 ```powershell
 python src/train.py
 uvicorn src.api:app --reload
-```
 
-The API will be operational at `http://127.0.0.1:8000`.  
-Interactive Swagger documentation is available at `http://127.0.0.1:8000/docs`.
+The API will be operational at http://127.0.0.1:8000.
+Interactive Swagger documentation is available at http://127.0.0.1:8000/docs.
 
 ### 3. Sample Inference Request
-
 ```powershell
 curl -X POST http://127.0.0.1:8000/predict `
   -H "Content-Type: application/json" `
   -d '{"Age": 30, "Gender": "Male", "Education Level": "PhD", "Job Title": "Software Engineer", "Years of Experience": 5}'
-```
 
-**Sample API Response:**
+Sample API Response:
 
 ```json
 {
@@ -115,7 +110,6 @@ curl -X POST http://127.0.0.1:8000/predict `
     }
   ]
 }
-```
 
 ---
 
@@ -142,7 +136,6 @@ salary-predictor/
 │   ├── shap_dep_*.png         # Top feature dependence plots
 │   └── shap_waterfall.png     # Individual prediction SHAP breakdown
 └── requirements.txt           # Pinned production dependencies
-```
 
 ---
 
@@ -152,13 +145,9 @@ Execute the test suite (15 unit and integration tests covering preprocessing, in
 
 ```powershell
 pytest -v
-```
-
----
 
 ## Dataset Provenance
 
-- **Source:** [Kaggle - Salary Data](https://www.kaggle.com/datasets/mohithsairamreddy/salary-data)
-- **Record Count:** 6,704 rows (6,698 post-cleaning)
-- **License:** CC0 Public Domain
-```
+Source: Kaggle - Salary Data
+Record Count: 6,704 rows (6,698 post-cleaning)
+License: CC0 Public Domain

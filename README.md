@@ -76,6 +76,7 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
 ### 2. Train Pipeline & Start Server
 
 ```powershell
@@ -83,8 +84,8 @@ python src/train.py
 uvicorn src.api:app --reload
 ```
 
-The API will be operational at http://127.0.0.1:8000.
-Interactive Swagger documentation is available at http://127.0.0.1:8000/docs.
+The API will be operational at `http://127.0.0.1:8000`.  
+Interactive Swagger documentation is available at `http://127.0.0.1:8000/docs`.
 
 ### 3. Sample Inference Request
 
@@ -94,7 +95,7 @@ curl -X POST http://127.0.0.1:8000/predict `
   -d '{"Age": 30, "Gender": "Male", "Education Level": "PhD", "Job Title": "Software Engineer", "Years of Experience": 5}'
 ```
 
-Sample API Response:
+**Sample API Response:**
 
 ```json
 {
@@ -102,7 +103,7 @@ Sample API Response:
   "top_factors": [
     {
       "feature": "num__Years of Experience",
-      "impact": -18668.25
+      "impact": 18668.25
     },
     {
       "feature": "ord__Education Level",
@@ -118,8 +119,9 @@ Sample API Response:
 
 ---
 
-Directory Layout
+## Directory Layout
 
+```text
 salary-predictor/
 ├── data/
 │   └── raw/
@@ -140,10 +142,11 @@ salary-predictor/
 │   ├── shap_dep_*.png         # Top feature dependence plots
 │   └── shap_waterfall.png     # Individual prediction SHAP breakdown
 └── requirements.txt           # Pinned production dependencies
+```
 
 ---
 
-Testing & Quality Assurance
+## Testing & Quality Assurance
 
 Execute the test suite (15 unit and integration tests covering preprocessing, inference monotonicity, input validation, and route handling):
 
@@ -151,19 +154,11 @@ Execute the test suite (15 unit and integration tests covering preprocessing, in
 pytest -v
 ```
 
-Dataset Provenance
-
-- Source: Kaggle - Salary Data
-- Record Count: 6,704 rows (6,698 post-cleaning)
-- License: CC0 Public Domain
-
-
 ---
 
-### Command to Write directly to file (Optional)
-If you are inside the `salary-predictor` folder in PowerShell, you can run this block to overwrite `README.md` directly:
+## Dataset Provenance
 
-```powershell
-$path = "D:\Coding Projects\salary-predictor\README.md"
-[System.IO.File]::WriteAllText($path, (Get-Clipboard), (New-Object System.Text.UTF8Encoding $false))
+- **Source:** [Kaggle - Salary Data](https://www.kaggle.com/datasets/mohithsairamreddy/salary-data)
+- **Record Count:** 6,704 rows (6,698 post-cleaning)
+- **License:** CC0 Public Domain
 ```

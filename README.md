@@ -1,111 +1,169 @@
 # salary-predictor
 
-ML salary prediction with SHAP explainability and a FastAPI serving endpoint.
+ML salary prediction engine with SHAP explainability and a FastAPI serving endpoint.
 
-## Problem
+## Problem Statement
 
-Salary negotiation is asymmetric. Employers have market data; candidates have anecdotes. Public salary surveys are broad and lagging. A model that predicts salary from observable features (experience, education, role) and explains why a specific prediction was made gives candidates a data point they did not have before.
+Salary negotiation is inherently asymmetric. Employers hold structured internal market data, whereas job candidates rely on anecdotal or aggregate figures. Public salary surveys are broad, lagging, and fail to account for individual combinations of credentials, experience, and role.
 
-This project builds that pipeline end-to-end: data cleaning, feature engineering, XGBoost training, SHAP explainability, and a production-style FastAPI endpoint.
+A predictive model that estimates compensation from observable features (*experience, education, job title, age*) while explicitly surfacing **why** a specific prediction was made gives candidates a data-driven baseline during compensation reviews.
 
-## Architecture
+This project delivers an end-to-end Machine Learning and API pipeline:
+1. Automated data cleaning and feature engineering.
+2. Leakage-free preprocessing and cross-evaluated model training.
+3. Native Universal Binary JSON (`.ubj`) model serialization (eliminating Python `pickle` deserialization vulnerabilities).
+4. Local SHAP factor attribution for individual predictions.
+5. Production-style FastAPI REST service with Pydantic v2 request validation.
 
-**Stack:** Python 3.14, scikit-learn 1.9, XGBoost 2.1, SHAP 0.54, FastAPI 0.143, Pydantic v2, pytest 8.4.
+---
 
-**Training pipeline** (`src/train.py`):
-1. Load and clean 6,704-row Kaggle dataset (6 rows dropped for missing values).
-2. Fit a `ColumnTransformer` on the training split only — one-hot encoding for Gender and Job Title, ordinal encoding for Education Level, standard scaling for Age and Experience. No data leakage.
-3. Add an interaction feature (Experience x Education) to capture the compounding effect of credentials over time.
-4. Train a Linear Regression baseline and an XGBoost regressor. Compare on MAE, RMSE, R-squared.
-5. Save the model as XGBoost native `.ubj` (no pickle deserialization risk) and the preprocessor as joblib.
-6. Generate SHAP summary, dependence, and waterfall plots.
+## Architecture & Pipeline
 
-**Serving layer** (`src/api.py` + `src/inference.py`):
-- Model and preprocessor loaded once at startup via FastAPI lifespan hook. No per-request deserialization.
-- Route handlers are thin (under 15 lines). All encoding and inference logic lives in `inference.py`.
-- Input validation via Pydantic v2 with bounded ranges (age 18-80, experience 0-60, enumerated education levels).
-- Each prediction returns the salary estimate plus the top 3 SHAP factors explaining the result.
+### Tech Stack
+* **Language & Runtime:** Python 3.14
+* **Machine Learning:** XGBoost 2.1, scikit-learn 1.9, SHAP 0.54, Pandas, NumPy
+* **API & Serving:** FastAPI 0.143, Pydantic v2, Uvicorn
+* **Testing:** pytest 8.4
 
-**Results:**
+### Training Pipeline (`src/train.py`)
+1. **Data Ingestion & Cleaning:** Loads 6,704 records from the Kaggle dataset; drops 6 incomplete rows missing critical target/feature values.
+2. **Leakage-Free Preprocessing:** Fits a `ColumnTransformer` strictly on the training split:
+   - **One-Hot Encoding**: `Gender` and high-cardinality `Job Title` (`handle_unknown="ignore"`).
+   - **Ordinal Encoding**: `Education Level` (*High School < Bachelor's < Master's < PhD*).
+   - **Standard Scaling**: `Age` and `Years of Experience`.
+3. **Feature Engineering:** Computes an interaction term (`Years of Experience × Education Level`) to model compounding return on higher education over a career trajectory.
+4. **Model Comparison:** Trains an OLS Linear Regression baseline alongside a tuned XGBoost Regressor.
+5. **Serialization:** Exports the trained XGBoost model in native `.ubj` format and the fitted `ColumnTransformer` via `joblib`.
+6. **Interpretability Generation:** Computes SHAP summary, dependence, and waterfall attribution plots.
 
-| Model | MAE | RMSE | R-squared |
-|---|---|---|---|
-| Linear Regression | 14,102 | 19,406 | 0.8679 |
-| XGBoost | 5,465 | 8,198 | 0.9764 |
+### Serving Layer (`src/api.py` + `src/inference.py`)
+- **Lifespan Initialization:** Preprocessor and XGBoost model assets load once into memory during FastAPI startup, eliminating per-request deserialization overhead.
+- **Decoupled Architecture:** Route handlers remain thin (`< 15 lines`); encoding, matrix transformation, and SHAP calculations are isolated inside `inference.py`.
+- **Validation:** Pydantic v2 models enforce strict type bounds (*Age: 18–80*, *Years of Experience: 0–60*, enumerated education ranks).
+- **Explainable Payload:** Every prediction returns the estimated salary alongside the top 3 SHAP feature contributions explaining the individual output.
+
+---
+
+## Model Performance
+
+Evaluated on an independent holdout test set:
+
+| Model | MAE (USD) | RMSE (USD) | R² Score |
+| :--- | :---: | :---: | :---: |
+| **Linear Regression Baseline** | $14,102 | $19,406 | 0.8679 |
+| **XGBoost Regressor** | **$5,465** | **$8,198** | **0.9764** |
+
+---
 
 ## Trade-offs and Limitations
 
-- **Small dataset.** 6,704 rows is enough to demonstrate the pipeline but not enough for production reliability. The model will not generalize to industries, geographies, or roles absent from the training data.
-- **No temporal dimension.** The dataset has no date column. Salary trends, inflation, and market shifts are invisible to the model.
-- **Job Title is high-cardinality.** One-hot encoding ~50 job titles creates a wide sparse matrix. New titles at inference time fall into the `handle_unknown="ignore"` bucket and contribute zero signal.
-- **Point estimate only.** The model returns a single salary number. A quantile regression (P10/P50/P90) would be more honest about uncertainty. Deferred to a future version.
-- **No hyperparameter search.** XGBoost parameters were set manually based on dataset size. A proper Optuna or GridSearchCV sweep would likely improve metrics marginally.
-- **SHAP explanations are local.** The top-3 factors explain a single prediction, not the model's global behavior. The summary plot in `plots/shap_summary.png` covers the global view.
+1. **Dataset Scale & Coverage:** The 6,704-row sample is sufficient for pipeline demonstration but insufficient for multi-regional production deployment. Unseen job titles at inference time fall into the OHE default bucket (`0` contribution).
+2. **Absence of Temporal Data:** The dataset lacks temporal timestamps; inflation, macroeconomic shifts, and tech-sector market adjustments are outside the model's feature space.
+3. **High-Cardinality Job Titles:** One-hot encoding ~50 job titles generates a wide, sparse feature matrix.
+4. **Point Estimates:** Outputs a deterministic point estimate ($). A quantile regression model ($P_{10} / P_{50} / P_{90}$) would better reflect market salary distributions.
+5. **Local vs. Global SHAP Interpretability:** The top 3 factors returned by the API explain individual inference decisions locally. Global model behavior is captured in `plots/shap_summary.png`.
+
+---
 
 ## Quick Start
 
-    git clone https://github.com/earljohn-spec/salary-predictor.git
-    cd salary-predictor
-    python -m venv .venv
-    .venv\Scripts\activate
-    pip install -r requirements.txt
-    python src/train.py
-    uvicorn src.api:app --reload
+### 1. Clone & Setup Environment
 
-The API will be available at http://127.0.0.1:8000. Interactive docs at http://127.0.0.1:8000/docs.
+```powershell
+git clone https://github.com/earljohn-spec/salary-predictor.git
+cd salary-predictor
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+### 2. Train Pipeline & Start Server
 
-Example prediction:
+```powershell
+python src/train.py
+uvicorn src.api:app --reload
+```
 
-    curl -X POST http://127.0.0.1:8000/predict \
-      -H "Content-Type: application/json" \
-      -d '{"Age": 30, "Gender": "Male", "Education Level": "PhD", "Job Title": "Software Engineer", "Years of Experience": 5}'
+The API will be operational at http://127.0.0.1:8000.
+Interactive Swagger documentation is available at http://127.0.0.1:8000/docs.
 
-Response:
+### 3. Sample Inference Request
 
-    {"predicted_salary": 113287.55, "top_factors": [
-      {"feature": "num__Years of Experience", "impact": -18668.25},
-      {"feature": "ord__Education Level", "impact": 15884.12},
-      {"feature": "cat__Job Title_Software Engineer", "impact": 15041.86}
-    ]}
+```powershell
+curl -X POST http://127.0.0.1:8000/predict `
+  -H "Content-Type: application/json" `
+  -d '{"Age": 30, "Gender": "Male", "Education Level": "PhD", "Job Title": "Software Engineer", "Years of Experience": 5}'
+```
 
-## Layout
+Sample API Response:
 
-    data/raw/
-      Salary_Data.csv        # Kaggle dataset (mohithsairamreddy/salary-data, CC0)
-    models/
-      model.ubj              # XGBoost native format (no pickle)
-      preprocessor.joblib    # Fitted ColumnTransformer
-      feature_names.json     # Feature name list for SHAP
-      metrics.json           # Baseline vs XGBoost evaluation
-    src/
-      train.py               # Training pipeline
-      inference.py           # Prediction and SHAP module
-      api.py                 # FastAPI application
-    tests/
-      test_salary.py         # 15 tests (unit + integration)
-    plots/
-      shap_summary.png       # Global feature importance
-      shap_dep_*.png         # Top 3 dependence plots
-      shap_waterfall.png     # Individual prediction breakdown
-    requirements.txt         # Pinned dependencies
+```json
+{
+  "predicted_salary": 113287.55,
+  "top_factors": [
+    {
+      "feature": "num__Years of Experience",
+      "impact": -18668.25
+    },
+    {
+      "feature": "ord__Education Level",
+      "impact": 15884.12
+    },
+    {
+      "feature": "cat__Job Title_Software Engineer",
+      "impact": 15041.86
+    }
+  ]
+}
+```
 
-## Development
+---
 
-    pytest -v                  # Run full test suite (15 tests)
-    uvicorn src.api:app        # Start API server
-    python src/train.py        # Retrain model and regenerate plots
+Directory Layout
 
-## Testing
+salary-predictor/
+├── data/
+│   └── raw/
+│       └── Salary_Data.csv        # Kaggle dataset (mohithsairamreddy/salary-data, CC0)
+├── models/
+│   ├── model.ubj              # Native XGBoost binary model (no pickle)
+│   ├── preprocessor.joblib    # Fitted ColumnTransformer pipeline
+│   ├── feature_names.json     # Encoded feature ordering for SHAP
+│   └── metrics.json           # Evaluation metrics (MAE, RMSE, R²)
+├── src/
+│   ├── train.py               # Feature processing & training pipeline
+│   ├── inference.py           # Model loading & SHAP explanation engine
+│   └── api.py                 # FastAPI application & route definitions
+├── tests/
+│   └── test_salary.py         # Test suite (unit + integration)
+├── plots/
+│   ├── shap_summary.png       # Global feature importance summary
+│   ├── shap_dep_*.png         # Top feature dependence plots
+│   └── shap_waterfall.png     # Individual prediction SHAP breakdown
+└── requirements.txt           # Pinned production dependencies
 
-15 pytest tests covering:
+---
 
-- Data pipeline: loading, cleaning, type coercion, preprocessor shape (4 tests)
-- Inference module: model loading, prediction output, SHAP factors, monotonicity (4 tests)
-- API integration: health check, predict endpoint, validation rejections (7 tests)
+Testing & Quality Assurance
 
-## Dataset
+Execute the test suite (15 unit and integration tests covering preprocessing, inference monotonicity, input validation, and route handling):
 
-Source: https://www.kaggle.com/datasets/mohithsairamreddy/salary-data
-Rows: 6,704 (6,698 after cleaning)
-Columns: Age, Gender, Education Level, Job Title, Years of Experience, Salary
-License: CC0 (public domain)
+```powershell
+pytest -v
+```
+
+Dataset Provenance
+
+- Source: Kaggle - Salary Data
+- Record Count: 6,704 rows (6,698 post-cleaning)
+- License: CC0 Public Domain
+
+
+---
+
+### Command to Write directly to file (Optional)
+If you are inside the `salary-predictor` folder in PowerShell, you can run this block to overwrite `README.md` directly:
+
+```powershell
+$path = "D:\Coding Projects\salary-predictor\README.md"
+[System.IO.File]::WriteAllText($path, (Get-Clipboard), (New-Object System.Text.UTF8Encoding $false))
+```

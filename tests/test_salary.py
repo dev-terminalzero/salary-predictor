@@ -182,3 +182,21 @@ def test_health_check_timestamp_format():
 def test_cors_headers_present():
     response = client.options("/predict", headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST"})
     assert response.status_code == 200
+
+def test_explain_html_endpoint_returns_200_and_html():
+    payload = {"years_experience": 6.0, "education_level": "Master", "job_title_tier": 3}
+    response = client.post("/explain/html", json=payload)
+    assert response.status_code == 200
+    assert "SHAP Waterfall Feature Attribution" in response.text
+    assert "Years Experience" in response.text
+
+def test_explain_html_contains_predicted_salary():
+    payload = {"years_experience": 10.0, "education_level": "PhD", "job_title_tier": 4}
+    response = client.post("/explain/html", json=payload)
+    assert response.status_code == 200
+    assert "Final Predicted Salary" in response.text
+
+def test_model_direct_shap_html_generation():
+    html = model_instance.get_shap_html_explanation(5.0, "Bachelor", 2)
+    assert "Base Model Value" in html
+    assert "Bachelor" in html

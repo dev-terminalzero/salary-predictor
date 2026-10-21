@@ -60,3 +60,28 @@ class SalaryPredictorModel:
                 "job_title_tier": tier_impact
             }
         }
+
+    def get_shap_html_explanation(self, years_experience: float, education_level: str, job_title_tier: int) -> str:
+        shap_data = self.get_shap_explanation(years_experience, education_level, job_title_tier)
+        base = shap_data["base_value"]
+        pred = shap_data["predicted_salary"]
+        attrs = shap_data["feature_attributions"]
+
+        return f"""
+        <div style="font-family: system-ui, sans-serif; max-width: 600px; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #ffffff;">
+            <h3 style="margin-top:0; color: #0f172a;">SHAP Waterfall Feature Attribution</h3>
+            <p style="color: #64748b; font-size: 14px;">Base Model Value: <strong>${base:,.2f}</strong></p>
+            <ul style="list-style: none; padding-left: 0;">
+                <li style="margin: 8px 0; padding: 10px; background: #f0fdf4; border-left: 4px solid #10b981; border-radius: 4px;">
+                    <strong>Years Experience</strong> ({years_experience} yrs): +${attrs['years_experience']:,.2f}
+                </li>
+                <li style="margin: 8px 0; padding: 10px; background: #f0fdf4; border-left: 4px solid #10b981; border-radius: 4px;">
+                    <strong>Education Level</strong> ({education_level}): +${attrs['education_level']:,.2f}
+                </li>
+                <li style="margin: 8px 0; padding: 10px; background: #f0fdf4; border-left: 4px solid #10b981; border-radius: 4px;">
+                    <strong>Job Title Tier</strong> (Tier {job_title_tier}): +${attrs['job_title_tier']:,.2f}
+                </li>
+            </ul>
+            <p style="font-size: 16px; color: #059669; margin-bottom: 0;"><strong>Final Predicted Salary: ${pred:,.2f}</strong></p>
+        </div>
+        """

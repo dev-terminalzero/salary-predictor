@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, status
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from typing import List, Dict, Any
@@ -8,7 +9,7 @@ from src.model import SalaryPredictorModel
 app = FastAPI(
     title="Salary Predictor API",
     description="MLOps Inference & Explainability Engine for Tech Salary Forecasting",
-    version="2.0.0"
+    version="2.1.0"
 )
 
 app.add_middleware(
@@ -55,7 +56,7 @@ class BatchPredictionRequest(BaseModel):
 def root():
     return {
         "service": "salary-predictor",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "status": "operational",
         "institution": "Davao Del Norte State College of Panabo",
         "project_manager": "Earl John Plaza"
@@ -109,9 +110,17 @@ def predict_batch(request: BatchPredictionRequest):
 
 @app.post("/explain")
 def explain_prediction(request: PredictionRequest):
-    explanation = model_instance.get_shap_explanation(
+    return model_instance.get_shap_explanation(
         years_experience=request.years_experience,
         education_level=request.education_level,
         job_title_tier=request.job_title_tier
     )
-    return explanation
+
+@app.post("/explain/html", response_class=HTMLResponse)
+def explain_prediction_html(request: PredictionRequest):
+    html_content = model_instance.get_shap_html_explanation(
+        years_experience=request.years_experience,
+        education_level=request.education_level,
+        job_title_tier=request.job_title_tier
+    )
+    return HTMLResponse(content=html_content, status_code=200)

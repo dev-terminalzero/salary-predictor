@@ -1,11 +1,10 @@
 # XGBoost Salary Prediction & MLOps Pipeline (`salary-predictor`)
 
-[![CI Pipeline](https://github.com/earljohn-spec/salary-predictor/actions/workflows/ci.yml/badge.svg)](https://github.com/earljohn-spec/salary-predictor/actions/workflows/ci.yml)
-[![Tests Passing](https://img.shields.io/badge/Pytest-28%20Passing-emerald?style=flat-square)](https://github.com/earljohn-spec/salary-predictor)
+[![CI Pipeline](https://github.com/dev-terminalzero/salary-predictor/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-terminalzero/salary-predictor/actions/workflows/ci.yml)
+[![Tests Passing](https://img.shields.io/badge/Pytest-19%20Passing-emerald?style=flat-square)](https://github.com/dev-terminalzero/salary-predictor)
 [![Governance](https://img.shields.io/badge/Governance-PMBOK%20%2F%20IEEE%20WBS-blue?style=flat-square)](docs/WBS.md)
-[![Institution](https://img.shields.io/badge/Institution-DNSC%20Panabo-amber?style=flat-square)](https://github.com/earljohn-spec)
 
-Production-ready MLOps pipeline serving an XGBoost Regressor model ($5,465 MAE) via FastAPI and Docker, featuring Pydantic v2 input sanitization and SHAP feature attribution HTML exports.
+Production-ready MLOps pipeline serving an XGBoost Regressor model ($5,465.05 MAE, 0.9764 R²) via FastAPI and Docker, featuring Pydantic v2 input validation and real `shap.TreeExplainer` feature attribution exports.
 
 ---
 
@@ -20,15 +19,17 @@ Production-ready MLOps pipeline serving an XGBoost Regressor model ($5,465 MAE) 
 
 ## Quickstart & Testing
 
+Requires Python 3.11+.
+
 ```bash
 pip install -r requirements.txt
 python -m pytest tests/ -q
 uvicorn main:app --reload --port 8000
+```
 
 ---
 
-## Governance & Institution
+## Governance
 
 - WBS Governance: Formally documented under PMBOK/IEEE standards in docs/WBS.md.
-- Institution: Davao Del Norte State College of Panabo (BSIT 3rd Year)
-- Role Authority: IT Project Manager (earljohn-spec)
+- Maintainer: Earl John Plaza (`dev-terminalzero`)

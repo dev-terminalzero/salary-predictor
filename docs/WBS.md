@@ -2,7 +2,6 @@
 
 **Project:** XGBoost Salary Prediction & MLOps Pipeline (`salary-predictor`)  
 **IT Project Manager:** Earl John Plaza  
-**Institution:** Davao Del Norte State College of Panabo (BSIT 3rd Year)  
 **Governance Standard:** PMBOK / IEEE Systems Engineering Standard  
 
 ---

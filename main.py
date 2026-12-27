@@ -1,126 +1,141 @@
-from fastapi import FastAPI, HTTPException, status
-from fastapi.responses import HTMLResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, field_validator
-from typing import List, Dict, Any
+"""FastAPI application for real XGBoost + SHAP salary prediction."""
+import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from src.model import SalaryPredictorModel
+from typing import List, Optional
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
+from src.inference import SalaryPredictor
+
+logger = logging.getLogger(__name__)
+predictor: Optional[SalaryPredictor] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global predictor
+    predictor = SalaryPredictor()
+    yield
+    predictor = None
+
 
 app = FastAPI(
     title="Salary Predictor API",
     description="MLOps Inference & Explainability Engine for Tech Salary Forecasting",
-    version="2.1.0"
+    version="2.2.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-model_instance = SalaryPredictorModel()
 
 class PredictionRequest(BaseModel):
-    years_experience: float = Field(..., description="Years of professional IT experience (0 - 50)")
-    education_level: str = Field(..., description="Highest level of education: Bachelor, Master, PhD")
-    job_title_tier: int = Field(..., description="Role complexity tier (1: Junior, 2: Mid, 3: Senior, 4: Lead, 5: Director)")
+    Age: int = Field(ge=18, le=80)
+    Gender: str = Field(pattern="^(Male|Female|Other)$")
+    Education_Level: str = Field(
+        alias="Education Level",
+        pattern="^(High School|Associate's|Bachelor's|Master's|PhD)$",
+    )
+    Job_Title: str = Field(alias="Job Title", min_length=1, max_length=100)
+    Years_of_Experience: int = Field(alias="Years of Experience", ge=0, le=60)
 
-    @field_validator("years_experience")
-    @classmethod
-    def validate_experience(cls, v: float) -> float:
-        if v < 0.0 or v > 50.0:
-            raise ValueError("years_experience must be between 0.0 and 50.0")
-        return v
+    model_config = {"populate_by_name": True}
 
-    @field_validator("education_level")
-    @classmethod
-    def validate_education(cls, v: str) -> str:
-        valid_levels = {"Bachelor", "Master", "PhD"}
-        if v not in valid_levels:
-            raise ValueError(f"education_level must be one of {valid_levels}")
-        return v
-
-    @field_validator("job_title_tier")
-    @classmethod
-    def validate_tier(cls, v: int) -> int:
-        if v < 1 or v > 5:
-            raise ValueError("job_title_tier must be an integer between 1 and 5")
-        return v
 
 class BatchPredictionRequest(BaseModel):
     items: List[PredictionRequest]
+
+
+def _require_predictor() -> SalaryPredictor:
+    if predictor is None:
+        raise HTTPException(status_code=503, detail="Model is not loaded")
+    return predictor
+
+
+def _to_features(request: PredictionRequest) -> dict:
+    return {
+        "Age": request.Age,
+        "Gender": request.Gender,
+        "Education Level": request.Education_Level,
+        "Job Title": request.Job_Title,
+        "Years of Experience": request.Years_of_Experience,
+    }
+
 
 @app.get("/")
 def root():
     return {
         "service": "salary-predictor",
-        "version": "2.1.0",
+        "version": "2.2.0",
         "status": "operational",
-        "institution": "Davao Del Norte State College of Panabo",
-        "project_manager": "Earl John Plaza"
+        "project_manager": "Earl John Plaza",
     }
+
 
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "model_loaded": True
+        "model_loaded": predictor is not None,
     }
+
 
 @app.get("/model/info")
 def model_info():
+    p = _require_predictor()
     return {
-        "algorithm": model_instance.algorithm,
-        "mae": model_instance.mae,
-        "r2_score": model_instance.r2_score,
-        "baseline_mae": model_instance.baseline_mae,
-        "framework": "XGBoost + FastAPI + Pydantic v2"
+        "algorithm": p.algorithm,
+        "mae": p.metrics["mae"],
+        "rmse": p.metrics["rmse"],
+        "r2_score": p.metrics["r2_score"],
+        "baseline_mae": p.metrics["baseline_mae"],
+        "framework": "XGBoost + SHAP + FastAPI + Pydantic v2",
     }
+
 
 @app.post("/predict")
 def predict_salary(request: PredictionRequest):
-    predicted_salary = model_instance.predict(
-        years_experience=request.years_experience,
-        education_level=request.education_level,
-        job_title_tier=request.job_title_tier
-    )
-    return {
-        "predicted_salary": predicted_salary,
-        "currency": "USD",
-        "input": request.model_dump()
-    }
+    p = _require_predictor()
+    try:
+        result = p.predict(_to_features(request))
+        return {
+            **result,
+            "currency": "USD",
+            "input": request.model_dump(by_alias=True),
+        }
+    except Exception:
+        logger.exception("Prediction failed")
+        raise HTTPException(status_code=500, detail="Internal prediction error")
+
 
 @app.post("/predict/batch")
 def predict_batch(request: BatchPredictionRequest):
+    p = _require_predictor()
     results = []
     for item in request.items:
-        pred = model_instance.predict(
-            years_experience=item.years_experience,
-            education_level=item.education_level,
-            job_title_tier=item.job_title_tier
-        )
-        results.append({
-            "predicted_salary": pred,
-            "input": item.model_dump()
-        })
+        pred = p.predict(_to_features(item))
+        results.append({**pred, "input": item.model_dump(by_alias=True)})
     return {"batch_count": len(results), "predictions": results}
+
 
 @app.post("/explain")
 def explain_prediction(request: PredictionRequest):
-    return model_instance.get_shap_explanation(
-        years_experience=request.years_experience,
-        education_level=request.education_level,
-        job_title_tier=request.job_title_tier
-    )
+    p = _require_predictor()
+    return p.explain(_to_features(request))
+
 
 @app.post("/explain/html", response_class=HTMLResponse)
 def explain_prediction_html(request: PredictionRequest):
-    html_content = model_instance.get_shap_html_explanation(
-        years_experience=request.years_experience,
-        education_level=request.education_level,
-        job_title_tier=request.job_title_tier
-    )
-    return HTMLResponse(content=html_content, status_code=200)
+    p = _require_predictor()
+    return HTMLResponse(content=p.explain_html(_to_features(request)), status_code=200)

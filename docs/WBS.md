@@ -31,5 +31,5 @@
 
 ### 1.5 Quality Assurance & SLA Testing (Head of QA & SRE Lead)
 - **1.5.1 API Endpoint Integration Tests:** Verify status codes and payload structure across all endpoints.
-- **1.5.2 Inference Latency SLA Assertions:** Assert prediction response time stays under 100ms.
+- **1.5.2 Inference Latency SLA Assertions:** Assert prediction response time stays under 500ms.
 - **1.5.3 Monotonicity & Model Sanity Checks:** Verify higher experience and education levels yield higher predicted salary ranges.

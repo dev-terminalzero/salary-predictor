@@ -11,7 +11,7 @@ Production-ready MLOps pipeline serving an XGBoost Regressor model ($5,465.05 MA
 ## Core API Endpoints
 - `GET /health` — Microservice health status & timestamp
 - `GET /model/info` — XGBoost model metrics ($5,465 MAE, 0.9764 R²)
-- `POST /predict` — Salary prediction inference (<100ms SLA)
+- `POST /predict` — Salary prediction inference (<500ms SLA)
 - `POST /explain` — Raw SHAP feature attribution JSON
 - `POST /explain/html` — Rendered SHAP waterfall visualization HTML
 

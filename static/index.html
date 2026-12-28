@@ -21,7 +21,7 @@ button{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700;
 button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid var(--up);outline-offset:2px}
 .result{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:28px}
-#total{font-size:clamp(2.75rem,8vw,4.5rem);font-weight:800;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+#total{font-size:clamp(2.75rem,8vw,4.5rem);font-weight:800;letter-spacing:-.04em;line-height:1.1}
 #range,#status,footer{color:var(--muted)}
 #status{margin:8px 0 0}#status:empty{display:none}
 h2{font-size:1rem;margin:28px 0 8px}
@@ -31,7 +31,7 @@ li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 90px;gap:12p
 .bar{position:absolute;top:0;bottom:0;min-width:2px;border-radius:2px;background:var(--ink);transition:left .4s,width .4s}
 .up .bar{background:var(--up)}.down .bar{background:var(--down)}
 .up .amt{color:var(--up)}.down .amt{color:var(--down)}
-.amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.amt{text-align:right;font-weight:700}
 footer{font-size:.85rem;margin-top:28px;max-width:70ch}
 a{color:var(--up)}
 @media(max-width:760px){.cols{grid-template-columns:1fr}.result{padding:18px}li{grid-template-columns:1fr auto;gap:4px 12px}.track{grid-column:1/-1;grid-row:2}}

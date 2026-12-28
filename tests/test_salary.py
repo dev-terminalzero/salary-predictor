@@ -33,8 +33,18 @@ def test_health_check_returns_200(client):
     assert data["model_loaded"] is True
 
 
-def test_root_endpoint_returns_metadata(client):
+def test_home_page_is_served(client):
     response = client.get("/")
+    assert response.status_code == 200
+    assert "Salary estimate" in response.text
+
+
+def test_options_lists_job_titles(client):
+    assert "Data Scientist" in client.get("/options").json()["job_titles"]
+
+
+def test_api_endpoint_returns_metadata(client):
+    response = client.get("/api")
     assert response.status_code == 200
     data = response.json()
     assert data["service"] == "salary-predictor"

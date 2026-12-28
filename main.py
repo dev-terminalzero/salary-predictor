@@ -2,11 +2,12 @@
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from src.inference import SalaryPredictor
@@ -72,8 +73,16 @@ def _to_features(request: PredictionRequest) -> dict:
     }
 
 
-@app.get("/")
-def root():
+INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(INDEX_HTML)
+
+
+@app.get("/api")
+def service_metadata():
     return {
         "service": "salary-predictor",
         "version": "2.2.0",
@@ -102,6 +111,13 @@ def model_info():
         "baseline_mae": p.metrics["baseline_mae"],
         "framework": "XGBoost + SHAP + FastAPI + Pydantic v2",
     }
+
+
+@app.get("/options")
+def options():
+    encoder = _require_predictor().preprocessor.named_transformers_["cat"]
+    job_titles = encoder.categories_[1]
+    return {"job_titles": [str(title) for title in job_titles]}
 
 
 @app.post("/predict")

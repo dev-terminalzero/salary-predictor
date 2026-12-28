@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salary estimate</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--sheet:#fff;--ink:#16222e;--muted:#566574;--line:#d5dde5;--up:#1f5fbf;--down:#b0471f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:40px 16px}
+h1{font-size:1.75rem;margin:0;letter-spacing:-.02em}
+header p{margin:4px 0 28px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:start}
+form{display:grid;gap:14px}
+label{display:grid;gap:4px;font-weight:500;font-size:.9rem}
+input,select,button{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);color:inherit;width:100%;min-width:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+.result{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:28px}
+#total{font-size:clamp(2.75rem,8vw,4.5rem);font-weight:800;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+#range,#status,footer{color:var(--muted)}
+#status{margin:8px 0 0}#status:empty{display:none}
+h2{font-size:1rem;margin:28px 0 8px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 90px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:.9rem}
+.track{position:relative;height:16px}
+.bar{position:absolute;top:0;bottom:0;min-width:2px;border-radius:2px;background:var(--ink);transition:left .4s,width .4s}
+.up .bar{background:var(--up)}.down .bar{background:var(--down)}
+.up .amt{color:var(--up)}.down .amt{color:var(--down)}
+.amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+footer{font-size:.85rem;margin-top:28px;max-width:70ch}
+a{color:var(--up)}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.result{padding:18px}li{grid-template-columns:1fr auto;gap:4px 12px}.track{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Salary estimate</h1><p>See what a model predicts for a profile, and what moved the number.</p></header>
+<div class="cols">
+<form id="form">
+<label>Job title<select name="Job Title" required></select></label>
+<label>Education<select name="Education Level"><option>High School</option><option>Associate's</option><option>Bachelor's</option><option selected>Master's</option><option>PhD</option></select></label>
+<div class="pair">
+<label>Age<input name="Age" type="number" min="21" max="62" value="30" required></label>
+<label>Years worked<input name="Years of Experience" type="number" min="0" max="34" value="5" required></label>
+</div>
+<label>Gender<select name="Gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
+<button>Estimate salary</button>
+</form>
+<section class="result" aria-live="polite">
+<div id="total">$—</div>
+<div id="range"></div>
+<p id="status">Loading. A sleeping server can take about a minute.</p>
+<h2>How the model got there</h2>
+<ol id="steps"></ol>
+</section>
+</div>
+<footer>A portfolio demo, not salary advice. The typical (mean absolute) error on held-out data is <span id="mae">—</span>. The model learns patterns in its training data, including any bias in them. <a href="/docs">API docs</a></footer>
+</main>
+<script>
+const $ = s => document.querySelector(s), form = $("#form"), button = form.querySelector("button");
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+let mae = 0;
+async function api(url, body) {
+  const r = await fetch(url, body && {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+function label(f, p) {
+  if (f === "num__Age") return "Age " + p.Age;
+  if (f === "num__Years of Experience") return p["Years of Experience"] + " years worked";
+  if (f === "ord__Education Level") return "Education: " + p["Education Level"];
+  if (f === "experience_x_education") return "Experience with education";
+  const [, key, value] = f.match(/^cat__(Job Title|Gender)_(.*)$/);
+  return p[key] === value ? (key === "Gender" ? "Gender: " : "Job title: ") + value : (key === "Gender" ? "Gender is not " : "Title is not ") + value;
+}
+function draw(data, p) {
+  const factors = data.top_factors.map(f => [label(f.feature, p), f.impact]);
+  const rest = data.predicted_salary - data.base_value - factors.reduce((a, f) => a + f[1], 0);
+  let at = data.base_value;
+  const rows = [["Model's starting point", at, 0, at, ""]];
+  for (const [name, v] of [...factors, ["Everything else", rest]]) {
+    rows.push([name, v, at, at + v, v < 0 ? "down" : "up"]); at += v;
+  }
+  rows.push(["Your estimate", data.predicted_salary, 0, data.predicted_salary, ""]);
+  const max = Math.max(...rows.flatMap(r => [r[2], r[3]]));
+  $("#steps").replaceChildren(...rows.map(([name, v, a, b, cls]) => {
+    const li = document.createElement("li"); li.className = cls;
+    li.innerHTML = '<span></span><span class="track"><span class="bar"></span></span><span class="amt"></span>';
+    li.firstChild.textContent = name;
+    const bar = li.querySelector(".bar");
+    bar.style.left = Math.min(a, b) / max * 100 + "%";
+    bar.style.width = Math.abs(b - a) / max * 100 + "%";
+    li.lastChild.textContent = (cls === "up" ? "+" : cls === "down" ? "−" : "") + money(Math.abs(v));
+    return li;
+  }));
+  $("#total").textContent = money(data.predicted_salary);
+  $("#range").textContent = "Typical error: about " + money(mae) + " either way";
+}
+async function estimate() {
+  const p = Object.fromEntries(new FormData(form));
+  p.Age = +p.Age; p["Years of Experience"] = +p["Years of Experience"];
+  if (p["Years of Experience"] > p.Age - 18) { $("#status").textContent = "Years worked is too high for this age. Lower it or raise the age."; return; }
+  button.disabled = true; $("#status").textContent = "Estimating…";
+  try { draw(await api("/explain", p), p); $("#status").textContent = ""; }
+  catch { $("#status").textContent = "Could not get an estimate. Try again in a minute."; }
+  button.disabled = false;
+}
+form.addEventListener("submit", e => { e.preventDefault(); estimate(); });
+(async () => {
+  try {
+    const [options, info] = await Promise.all([api("/options"), api("/model/info")]);
+    mae = info.mae; $("#mae").textContent = money(mae);
+    form.elements["Job Title"].replaceChildren(...options.job_titles.map(t => new Option(t, t, false, t === "Data Scientist")));
+    estimate();
+  } catch { $("#status").textContent = "Could not load the model. Reload the page in a minute."; }
+})();
+</script>
+</body>
+</html>

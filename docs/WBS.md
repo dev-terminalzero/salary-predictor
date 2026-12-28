@@ -9,13 +9,13 @@
 ## 1.0 salary-predictor
 
 ### 1.1 Project Governance & Scope Management (PM: Earl John Plaza)
-- **1.1.1 Project Charter & Scope Baseline:** Define ML forecasting parameters ($9,558 MAE on deduplicated data), SLA latency (<100ms), and API serving endpoints.
+- **1.1.1 Project Charter & Scope Baseline:** Define ML forecasting parameters ($9,903 MAE on deduplicated data), SLA latency (<100ms), and API serving endpoints.
 - **1.1.2 RACI Matrix & Governance Rules:** Define PM (Accountable), AI Architect, DevOps Lead, AppSec Engineer, and SRE Lead responsibilities.
 - **1.1.3 Work Breakdown Structure (WBS):** Decompose MLOps pipeline, model serialization, containerization, and automated Pytest suite.
 - **1.1.4 Quality Gate & Release Governance:** Enforce 100% deterministic test execution and zero CVE container image standards.
 
 ### 1.2 MLOps & AI System Architecture (Director of Data Science & AI)
-- **1.2.1 XGBoost Model Specification:** Train and calibrate XGBoost Regressor against baseline metrics ($16,022 MAE vs $9,558 MAE).
+- **1.2.1 XGBoost Model Specification:** Train and calibrate XGBoost Regressor against baseline metrics ($15,668 MAE vs $9,903 MAE).
 - **1.2.2 SHAP Explainability Engine:** Implement feature attribution calculation for years of experience, education, and role tier.
 - **1.2.3 Binary Model Serialization:** Guarantee model loading stability and schema backwards compatibility.
 

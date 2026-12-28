@@ -49,7 +49,6 @@ a{color:var(--up)}
 <label>Age<input name="Age" type="number" min="21" max="62" value="30" required></label>
 <label>Years worked<input name="Years of Experience" type="number" min="0" max="34" value="5" required></label>
 </div>
-<label>Gender<select name="Gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
 <button>Estimate salary</button>
 </form>
 <section class="result" aria-live="polite">
@@ -76,8 +75,8 @@ function label(f, p) {
   if (f === "num__Years of Experience") return p["Years of Experience"] + " years worked";
   if (f === "ord__Education Level") return "Education: " + p["Education Level"];
   if (f === "experience_x_education") return "Experience with education";
-  const [, key, value] = f.match(/^cat__(Job Title|Gender)_(.*)$/);
-  return p[key] === value ? (key === "Gender" ? "Gender: " : "Job title: ") + value : (key === "Gender" ? "Gender is not " : "Title is not ") + value;
+  const title = f.replace("cat__Job Title_", "");
+  return (p["Job Title"] === title ? "Job title: " : "Title is not ") + title;
 }
 function draw(data, p) {
   const factors = data.top_factors.map(f => [label(f.feature, p), f.impact]);

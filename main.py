@@ -42,7 +42,6 @@ app.add_middleware(
 
 class PredictionRequest(BaseModel):
     Age: int = Field(ge=18, le=80)
-    Gender: str = Field(pattern="^(Male|Female|Other)$")
     Education_Level: str = Field(
         alias="Education Level",
         pattern="^(High School|Associate's|Bachelor's|Master's|PhD)$",
@@ -66,7 +65,6 @@ def _require_predictor() -> SalaryPredictor:
 def _to_features(request: PredictionRequest) -> dict:
     return {
         "Age": request.Age,
-        "Gender": request.Gender,
         "Education Level": request.Education_Level,
         "Job Title": request.Job_Title,
         "Years of Experience": request.Years_of_Experience,
@@ -116,7 +114,7 @@ def model_info():
 @app.get("/options")
 def options():
     encoder = _require_predictor().preprocessor.named_transformers_["cat"]
-    job_titles = encoder.categories_[1]
+    job_titles = encoder.categories_[0]
     return {"job_titles": [str(title) for title in job_titles]}
 
 

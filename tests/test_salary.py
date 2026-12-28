@@ -14,7 +14,6 @@ def client():
 def _sample_payload(**overrides):
     base = {
         "Age": 32,
-        "Gender": "Male",
         "Education Level": "Master's",
         "Job Title": "Software Engineer",
         "Years of Experience": 5,
@@ -57,8 +56,8 @@ def test_model_info_returns_metrics(client):
     assert response.status_code == 200
     data = response.json()
     assert data["algorithm"] == "XGBoost Regressor"
-    assert data["mae"] == 9557.91
-    assert data["r2_score"] == 0.9267
+    assert data["mae"] == 9903.15
+    assert data["r2_score"] == 0.9131
 
 
 def test_predict_valid_payload(client):
@@ -91,9 +90,12 @@ def test_predict_invalid_age_returns_422(client):
     assert response.status_code == 422
 
 
-def test_predict_invalid_gender_returns_422(client):
-    response = client.post("/predict", json=_sample_payload(Gender="Unknown"))
-    assert response.status_code == 422
+def test_gender_does_not_affect_prediction(client):
+    results = [
+        client.post("/predict", json=_sample_payload(Gender=g)).json()["predicted_salary"]
+        for g in ("Female", "Male")
+    ]
+    assert results[0] == results[1]
 
 
 def test_explain_endpoint_returns_shap_values(client):

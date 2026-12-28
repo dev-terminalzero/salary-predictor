@@ -32,6 +32,9 @@ def load_and_clean() -> pd.DataFrame:
     df["Salary"] = df["Salary"].astype(float)
     df = df[(df["Salary"] > 0) & (df["Years of Experience"] >= 0)]
     # Deduplicate before splitting so identical rows cannot land in both train and test.
+    # Gender is deliberately not a model input. Drop it before deduplicating, so rows
+    # that differ only by gender cannot land in both train and test.
+    df = df.drop(columns=["Gender"])
     return df.drop_duplicates().reset_index(drop=True)
 
 
@@ -39,7 +42,7 @@ def build_preprocessor() -> ColumnTransformer:
     return ColumnTransformer(
         transformers=[
             ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False),
-             ["Gender", "Job Title"]),
+             ["Job Title"]),
             ("ord", OrdinalEncoder(
                 categories=EDUCATION_ORDER,
                 handle_unknown="use_encoded_value",

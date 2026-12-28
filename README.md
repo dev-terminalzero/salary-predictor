@@ -6,7 +6,7 @@
 [![Tests Passing](https://img.shields.io/badge/Pytest-22%20Passing-emerald?style=flat-square)](https://github.com/dev-terminalzero/salary-predictor)
 [![Governance](https://img.shields.io/badge/Governance-PMBOK%20%2F%20IEEE%20WBS-blue?style=flat-square)](docs/WBS.md)
 
-Production-ready MLOps pipeline serving an XGBoost Regressor model ($9,557.91 MAE, 0.9267 R², deduplicated data) via FastAPI and Docker, featuring Pydantic v2 input validation and real `shap.TreeExplainer` feature attribution exports.
+Production-ready MLOps pipeline serving an XGBoost Regressor model ($9,903.15 MAE, 0.9131 R², deduplicated data) via FastAPI and Docker, featuring Pydantic v2 input validation and real `shap.TreeExplainer` feature attribution exports.
 
 ---
 
@@ -14,7 +14,7 @@ Production-ready MLOps pipeline serving an XGBoost Regressor model ($9,557.91 MA
 - `GET /` — Web page for trying the model
 
 - `GET /health` — Microservice health status & timestamp
-- `GET /model/info` — XGBoost model metrics ($9,558 MAE, 0.9267 R²)
+- `GET /model/info` — XGBoost model metrics ($9,903 MAE, 0.9131 R²)
 - `POST /predict` — Salary prediction inference (<500ms SLA)
 - `POST /explain` — Raw SHAP feature attribution JSON
 - `POST /explain/html` — Rendered SHAP waterfall visualization HTML

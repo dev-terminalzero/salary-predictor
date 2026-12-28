@@ -47,8 +47,8 @@ def test_model_info_returns_metrics(client):
     assert response.status_code == 200
     data = response.json()
     assert data["algorithm"] == "XGBoost Regressor"
-    assert data["mae"] == 5465.05
-    assert data["r2_score"] == 0.9764
+    assert data["mae"] == 9557.91
+    assert data["r2_score"] == 0.9267
 
 
 def test_predict_valid_payload(client):
@@ -144,6 +144,12 @@ def test_explain_html_endpoint_returns_200_and_html(client):
 def test_governance_wbs_document_exists():
     wbs_path = os.path.join(os.path.dirname(__file__), "../docs/WBS.md")
     assert os.path.exists(wbs_path)
+
+
+def test_training_data_has_no_duplicate_rows():
+    from src.train import load_and_clean
+
+    assert not load_and_clean().duplicated().any()
 
 
 def test_dockerfile_exists():

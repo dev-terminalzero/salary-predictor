@@ -31,7 +31,8 @@ def load_and_clean() -> pd.DataFrame:
     df["Years of Experience"] = df["Years of Experience"].astype(int)
     df["Salary"] = df["Salary"].astype(float)
     df = df[(df["Salary"] > 0) & (df["Years of Experience"] >= 0)]
-    return df
+    # Deduplicate before splitting so identical rows cannot land in both train and test.
+    return df.drop_duplicates().reset_index(drop=True)
 
 
 def build_preprocessor() -> ColumnTransformer:
